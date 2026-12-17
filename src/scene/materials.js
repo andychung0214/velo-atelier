@@ -6,7 +6,7 @@ function createCarbonTexture(THREE) {
     for (let x = 0; x < size; x += 1) {
       const index = (y * size + x) * 4;
       const weave = ((x + Math.floor(y / 2)) % 4 < 2) === (y % 2 === 0);
-      const value = weave ? 154 : 96;
+      const value = weave ? 205 : 185;
       data[index] = value;
       data[index + 1] = value;
       data[index + 2] = value;
@@ -30,9 +30,9 @@ export function createMaterials(THREE, config) {
     frame: new THREE.MeshPhysicalMaterial({
       color: config.frameColor,
       metalness: 0.08,
-      roughness: 0.24,
+      roughness: 0.3,
       clearcoat: 0.95,
-      clearcoatRoughness: 0.18,
+      clearcoatRoughness: 0.12,
     }),
     fork: new THREE.MeshPhysicalMaterial({
       color: config.forkColor,
@@ -44,7 +44,7 @@ export function createMaterials(THREE, config) {
     rim: new THREE.MeshPhysicalMaterial({
       color: config.rimColor,
       map: carbonTexture,
-      metalness: 0.18,
+      metalness: 0.02,
       roughness: 0.3,
       clearcoat: 0.5,
       clearcoatRoughness: 0.32,

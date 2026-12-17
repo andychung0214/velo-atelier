@@ -1,9 +1,10 @@
 import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 
 import { createBikeModel } from './bike-model.js';
 
-const CAMERA_POSITION = new THREE.Vector3(4.65, 2.85, 6.2);
+const CAMERA_POSITION = new THREE.Vector3(0.65, 1.85, 7.6);
 const CAMERA_TARGET = new THREE.Vector3(0, 1.25, 0);
 
 export function getRenderProfile({ width, devicePixelRatio, reducedMotion }) {
@@ -76,11 +77,18 @@ export async function createSceneController({
 
   renderer.outputColorSpace = THREE.SRGBColorSpace;
   renderer.toneMapping = THREE.ACESFilmicToneMapping;
-  renderer.toneMappingExposure = 1.08;
+  renderer.toneMappingExposure = 0.95;
   renderer.shadowMap.enabled = true;
   renderer.shadowMap.type = THREE.PCFSoftShadowMap;
 
   const scene = new THREE.Scene();
+  // 預先過濾攝影棚反射，讓不同粗糙度的烤漆與金屬保留柔和高光。
+  const environmentGenerator = new THREE.PMREMGenerator(renderer);
+  const studio = new RoomEnvironment();
+  const environmentTarget = environmentGenerator.fromScene(studio, 0.04);
+  scene.environment = environmentTarget.texture;
+  studio.dispose();
+  environmentGenerator.dispose();
   const camera = new THREE.PerspectiveCamera(34, 1, 0.08, 80);
   camera.position.copy(CAMERA_POSITION);
 
@@ -97,10 +105,10 @@ export async function createSceneController({
   controls.enablePan = false;
   controls.update();
 
-  const hemisphere = new THREE.HemisphereLight('#fff8e9', '#344039', 2.6);
+  const hemisphere = new THREE.HemisphereLight('#fff8e9', '#344039', 0.8);
   scene.add(hemisphere);
 
-  const keyLight = new THREE.DirectionalLight('#fff4dc', 5.2);
+  const keyLight = new THREE.DirectionalLight('#fff4dc', 3.2);
   keyLight.position.set(4.5, 7.5, 5.5);
   keyLight.castShadow = true;
   keyLight.shadow.bias = -0.00025;
@@ -111,7 +119,7 @@ export async function createSceneController({
   keyLight.shadow.camera.bottom = -2;
   scene.add(keyLight);
 
-  const rimLight = new THREE.DirectionalLight('#9cb9c7', 2.8);
+  const rimLight = new THREE.DirectionalLight('#dce8ef', 1.8);
   rimLight.position.set(-5, 3.5, -4.5);
   scene.add(rimLight);
 
@@ -121,7 +129,7 @@ export async function createSceneController({
 
   const groundMaterial = new THREE.ShadowMaterial({
     color: '#342f29',
-    opacity: 0.18,
+    opacity: 0.105,
     transparent: true,
   });
   const ground = new THREE.Mesh(new THREE.PlaneGeometry(12, 8), groundMaterial);
@@ -158,12 +166,13 @@ export async function createSceneController({
     const profile = currentProfile();
     renderer.setPixelRatio(profile.pixelRatio);
     renderer.setSize(width, height, false);
+    const previousAspect = camera.aspect;
     camera.aspect = width / height;
     camera.fov = getResponsiveFov(width);
     camera.updateProjectionMatrix();
     keyLight.shadow.mapSize.set(profile.shadowMapSize, profile.shadowMapSize);
     controls.autoRotate = autoRotateRequested && profile.autoRotateAllowed;
-    if (!initialSizeApplied) {
+    if (!initialSizeApplied || Math.abs(previousAspect - camera.aspect) > 0.15) {
       resetView();
       initialSizeApplied = true;
     }
@@ -171,10 +180,11 @@ export async function createSceneController({
 
   function resetView() {
     const responsiveTarget = CAMERA_TARGET.clone();
-    responsiveTarget.x = getResponsiveCameraTargetX(canvas.clientWidth);
+    responsiveTarget.x = 0.055;
     const offset = CAMERA_POSITION.clone()
       .sub(CAMERA_TARGET)
-      .multiplyScalar(getCameraDistanceScale(camera.aspect, canvas.clientWidth));
+      .setLength(Math.max(1.67, 2.36 / camera.aspect) / Math.tan(THREE.MathUtils.degToRad(camera.fov / 2)));
+    controls.maxDistance = Math.max(13, offset.length() * 1.5);
     camera.position.copy(responsiveTarget).add(offset);
     controls.target.copy(responsiveTarget);
     controls.update();
@@ -285,6 +295,8 @@ export async function createSceneController({
       bike.dispose();
       ground.geometry.dispose();
       groundMaterial.dispose();
+      scene.environment = null;
+      environmentTarget.dispose();
       renderer.dispose();
     },
   };

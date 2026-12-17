@@ -5,7 +5,7 @@ export function tubeBetween(
   radiusStart,
   radiusEnd,
   material,
-  radialSegments = 16,
+  radialSegments = 32,
 ) {
   const direction = new THREE.Vector3().subVectors(end, start);
   const length = direction.length();
@@ -30,7 +30,7 @@ export function tubeBetween(
 
 export function curvedTube(THREE, points, radius, material, tubularSegments = 28) {
   const curve = new THREE.CatmullRomCurve3(points);
-  const geometry = new THREE.TubeGeometry(curve, tubularSegments, radius, 10, false);
+  const geometry = new THREE.TubeGeometry(curve, tubularSegments * 2, radius, 16, false);
   const mesh = new THREE.Mesh(geometry, material);
   mesh.castShadow = true;
   mesh.receiveShadow = true;
@@ -54,6 +54,7 @@ export function disposeHierarchy(root) {
 
   root.traverse((object) => {
     if (!object.isMesh) return;
+    if (object.isInstancedMesh) object.dispose();
     if (object.geometry) geometries.add(object.geometry);
     const list = Array.isArray(object.material) ? object.material : [object.material];
     for (const material of list) {

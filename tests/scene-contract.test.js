@@ -1,3 +1,22 @@
+test('立體輪框、鏈片、拉桿與碟盤可選取且切換規格後清除碟盤', () => {
+  const bike = createBikeModel(THREE, { ...DEFAULT_CONFIG, brake: 'disc' });
+  for (const [role, part] of Object.entries({
+    'wheel-front-rim': 'wheelset',
+    'drivetrain-chain-links': 'drivetrain',
+    'cockpit-lever-left': 'cockpit',
+    'brake-front-rotor': 'brake',
+  })) {
+    const mesh = findRole(bike.root, role);
+    assert.ok(bike.selectable.includes(mesh), role);
+    assert.equal(nearestPartId(mesh), part);
+  }
+  const rim = new THREE.Box3().setFromObject(findRole(bike.root, 'wheel-front-rim'));
+  assert.ok(rim.max.z - rim.min.z > 0.04);
+  bike.update({ ...DEFAULT_CONFIG, brake: 'caliper' });
+  assert.equal(findRole(bike.root, 'brake-front-rotor'), null);
+  bike.dispose();
+});
+
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import * as THREE from 'three';

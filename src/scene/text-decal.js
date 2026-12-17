@@ -30,7 +30,7 @@ export function createTextDecal(
   texture.colorSpace = THREE.SRGBColorSpace;
   texture.anisotropy = 4;
 
-  const geometry = new THREE.PlaneGeometry(1.16, 0.26);
+  const geometry = new THREE.PlaneGeometry(1.04, 0.19);
   const material = new THREE.MeshBasicMaterial({
     map: texture,
     transparent: true,
@@ -70,7 +70,7 @@ export function createTextDecal(
     context.font = `700 128px ${fontDefinition.canvasFamily}`;
     context.fillStyle = state.color;
     if (normalized) {
-      context.fillText(normalized, LOGICAL_WIDTH / 2, LOGICAL_HEIGHT / 2);
+      context.fillText(normalized, LOGICAL_WIDTH / 2, LOGICAL_HEIGHT / 2, LOGICAL_WIDTH - 16);
     }
     texture.needsUpdate = true;
     front.visible = Boolean(normalized);
